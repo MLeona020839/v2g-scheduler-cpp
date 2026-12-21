@@ -1,0 +1,31 @@
+#pragma once
+
+#include "v2g/Scheduler.h"
+
+namespace v2g {
+
+// Simple, explainable V2G rules:
+//  1. Mandatory charging: reach the required SOC using the cheapest plugged-in hours.
+//  2. Arbitrage: pair the cheapest remaining hour with the most expensive one;
+//     charge in the cheap hour and discharge in the expensive hour, but only if
+//     the price spread covers efficiency losses and battery degradation.
+//  3. Safety, checked every hour while executing the plan:
+//     - if the remaining hours can no longer reach the required SOC, charge now;
+//     - never discharge into the energy needed for departure;
+//     - never pass the min/max SOC or the charger power.
+//  Hours without a price are left idle.
+class RuleBasedScheduler : public Scheduler {
+public:
+    std::string name() const override { return "rule-based V2G"; }
+
+    SessionResult schedule(const Session& session, const VehicleSpec& spec,
+                           const Charger& charger, const PriceSeries& prices) const override;
+
+    // True when buying at buyPrice and later selling at sellPrice earns more than
+    // the degradation cost, per kWh stored in the battery:
+    //   sellPrice * dischargeEff - buyPrice / chargeEff > degradationCost
+    static bool spreadCoversDegradation(double buyPrice, double sellPrice, const VehicleSpec& spec,
+                                        const Charger& charger);
+};
+
+}  // namespace v2g

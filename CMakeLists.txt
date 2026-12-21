@@ -14,6 +14,12 @@ add_library(v2g_core
     src/CsvLoader.cpp
     src/Charger.cpp
     src/Vehicle.cpp
+    src/Schedule.cpp
+    src/Scheduler.cpp
+    src/RuleBasedScheduler.cpp
+    src/ImmediateChargingScheduler.cpp
+    src/SimulationResult.cpp
+    src/Simulation.cpp
 )
 target_include_directories(v2g_core PUBLIC include)
 target_compile_options(v2g_core PRIVATE -Wall -Wextra -Wpedantic)
