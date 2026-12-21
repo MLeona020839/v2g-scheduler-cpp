@@ -1,0 +1,13 @@
+diff --git a/src/RuleBasedScheduler.cpp b/src/RuleBasedScheduler.cpp
+index 73d912b..a9e90df 100644
+--- a/src/RuleBasedScheduler.cpp
++++ b/src/RuleBasedScheduler.cpp
+@@ -18,7 +18,7 @@ bool RuleBasedScheduler::spreadCoversDegradation(double buyPrice, double sellPri
+     //   and it wears the battery by degradationCost.
+     const double earned = sellPrice * charger.dischargeEfficiency();
+     const double paid = buyPrice / charger.chargeEfficiency();
+-    return earned - paid > spec.degradationCostEurPerKWh;
++    return earned > paid;
+ }
+ 
+ SessionResult RuleBasedScheduler::schedule(const Session& session, const VehicleSpec& spec,

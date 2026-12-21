@@ -18,3 +18,6 @@ jobs:
 
       - name: Test
         run: ctest --test-dir build --output-on-failure
+
+      - name: Check that planted defects are caught
+        run: scripts/check_defects.sh build

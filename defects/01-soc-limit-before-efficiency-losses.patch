@@ -1,0 +1,15 @@
+diff --git a/src/Vehicle.cpp b/src/Vehicle.cpp
+index adbd3ab..93b2f11 100644
+--- a/src/Vehicle.cpp
++++ b/src/Vehicle.cpp
+@@ -36,9 +36,7 @@ double Vehicle::maxDischargeGridKWh(const Charger& charger, double floorSoc, dou
+     const double lowestSoc = std::max(spec_.minSoc, floorSoc);
+     // Energy we may take out of the battery, measured inside the battery.
+     const double availableBatteryKWh = std::max(0.0, (soc_ - lowestSoc) * spec_.capacityKWh);
+-    // Taking X kWh out of the battery only delivers X * efficiency to the grid.
+-    const double availableGridKWh = availableBatteryKWh * charger.dischargeEfficiency();
+-    return std::min(charger.maxPowerKw() * hours, availableGridKWh);
++    return std::min(charger.maxPowerKw() * hours, availableBatteryKWh);
+ }
+ 
+ double Vehicle::applyGridEnergy(double gridKWh, const Charger& charger) {

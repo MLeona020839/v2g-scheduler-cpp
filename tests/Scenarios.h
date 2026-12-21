@@ -2,6 +2,7 @@
 // Shared test data: small, hand-made scenarios that cover normal days and edge cases.
 
 #include <memory>
+#include <ostream>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -24,6 +25,9 @@ struct Scenario {
 };
 
 // Prices for hours start, start+1, ... (one value per hour).
+// Tells GoogleTest to print a scenario by its name (instead of raw bytes).
+inline void PrintTo(const Scenario& scenario, std::ostream* os) { *os << scenario.name; }
+
 inline v2g::PriceSeries pricesFrom(int startHour, const std::vector<double>& values) {
     v2g::PriceSeries prices;
     for (std::size_t i = 0; i < values.size(); ++i) {
