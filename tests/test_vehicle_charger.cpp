@@ -81,3 +81,9 @@ TEST(Vehicle, NothingToDischargeWhenBelowMinimum) {
     v2g::Vehicle car(spec60(), 0.1);
     EXPECT_DOUBLE_EQ(car.maxDischargeGridKWh(kCharger, 0.0), 0.0);
 }
+
+TEST(Vehicle, MaxChargeStopsAtCeilingSoc) {
+    v2g::Vehicle car(spec60(), 0.5);
+    // Stop at 55 %: 0.05 * 60 = 3 kWh into the battery = 3.75 kWh from the grid.
+    EXPECT_NEAR(car.maxChargeGridKWh(kCharger, 0.55), 3.75, 1e-12);
+}

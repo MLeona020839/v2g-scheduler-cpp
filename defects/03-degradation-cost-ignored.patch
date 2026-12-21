@@ -1,5 +1,5 @@
 diff --git a/src/RuleBasedScheduler.cpp b/src/RuleBasedScheduler.cpp
-index 73d912b..a9e90df 100644
+index 481e893..1d93075 100644
 --- a/src/RuleBasedScheduler.cpp
 +++ b/src/RuleBasedScheduler.cpp
 @@ -18,7 +18,7 @@ bool RuleBasedScheduler::spreadCoversDegradation(double buyPrice, double sellPri

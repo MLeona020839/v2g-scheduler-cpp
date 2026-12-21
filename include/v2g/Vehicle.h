@@ -26,8 +26,10 @@ public:
     double storedKWh() const { return soc_ * spec_.capacityKWh; }
     const VehicleSpec& spec() const { return spec_; }
 
-    // Largest grid energy (kWh) we may charge in `hours` without passing maxSoc.
-    double maxChargeGridKWh(const Charger& charger, double hours = 1.0) const;
+    // Largest grid energy (kWh) we may charge in `hours` without the SOC going
+    // above min(maxSoc, ceilingSoc). ceilingSoc lets the scheduler stop at a target.
+    double maxChargeGridKWh(const Charger& charger, double ceilingSoc = 1.0,
+                            double hours = 1.0) const;
 
     // Largest grid energy (kWh) we may deliver in `hours` without the SOC going
     // below max(minSoc, floorSoc). floorSoc lets the scheduler keep a reserve.

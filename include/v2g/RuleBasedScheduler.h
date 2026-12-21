@@ -9,10 +9,13 @@ namespace v2g {
 //  2. Arbitrage: pair the cheapest remaining hour with the most expensive one;
 //     charge in the cheap hour and discharge in the expensive hour, but only if
 //     the price spread covers efficiency losses and battery degradation.
-//  3. Safety, checked every hour while executing the plan:
-//     - if the remaining hours can no longer reach the required SOC, charge now;
-//     - never discharge into the energy needed for departure;
-//     - never pass the min/max SOC or the charger power.
+//  3. Checked every hour while executing the plan:
+//     a. if the remaining hours can no longer reach the required SOC, charge now;
+//     b. only charge up to what will be used: the departure target plus what the
+//        later planned discharge hours can sell;
+//     c. when discharging, keep the energy needed for departure and for any
+//        better-paid discharge hour that comes before the next charge hour;
+//     d. never pass the min/max SOC or the charger power (Vehicle limits).
 //  Hours without a price are left idle.
 class RuleBasedScheduler : public Scheduler {
 public:

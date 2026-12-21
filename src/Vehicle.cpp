@@ -24,9 +24,10 @@ Vehicle::Vehicle(const VehicleSpec& spec, double initialSoc) : spec_(spec), soc_
     }
 }
 
-double Vehicle::maxChargeGridKWh(const Charger& charger, double hours) const {
+double Vehicle::maxChargeGridKWh(const Charger& charger, double ceilingSoc, double hours) const {
+    const double highestSoc = std::min(spec_.maxSoc, ceilingSoc);
     // Room left in the battery, measured inside the battery.
-    const double headroomBatteryKWh = std::max(0.0, (spec_.maxSoc - soc_) * spec_.capacityKWh);
+    const double headroomBatteryKWh = std::max(0.0, (highestSoc - soc_) * spec_.capacityKWh);
     // To put X kWh into the battery we must take X / efficiency from the grid.
     const double headroomGridKWh = headroomBatteryKWh / charger.chargeEfficiency();
     return std::min(charger.maxPowerKw() * hours, headroomGridKWh);

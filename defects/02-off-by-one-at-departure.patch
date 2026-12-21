@@ -1,5 +1,5 @@
 diff --git a/src/RuleBasedScheduler.cpp b/src/RuleBasedScheduler.cpp
-index 73d912b..97c3884 100644
+index 481e893..04e8077 100644
 --- a/src/RuleBasedScheduler.cpp
 +++ b/src/RuleBasedScheduler.cpp
 @@ -29,7 +29,7 @@ SessionResult RuleBasedScheduler::schedule(const Session& session, const Vehicle
@@ -11,12 +11,12 @@ index 73d912b..97c3884 100644
          if (prices.has(hour)) {
              usableHours.push_back(hour);
          }
-@@ -69,7 +69,7 @@ SessionResult RuleBasedScheduler::schedule(const Session& session, const Vehicle
-     }
+@@ -103,7 +103,7 @@ SessionResult RuleBasedScheduler::schedule(const Session& session, const Vehicle
+     };
  
      // ---- Execute the plan hour by hour, with the safety rules ----
 -    for (int hour = session.arrivalHour; hour < session.departureHour; ++hour) {
 +    for (int hour = session.arrivalHour; hour <= session.departureHour; ++hour) {
          double gridKWh = 0.0;
          if (prices.has(hour)) {
-             // How much could still be charged in the usable hours AFTER this one?
+             Action action = plan.count(hour) ? plan[hour] : Action::Idle;

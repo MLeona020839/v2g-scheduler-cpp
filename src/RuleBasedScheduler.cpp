@@ -68,28 +68,59 @@ SessionResult RuleBasedScheduler::schedule(const Session& session, const Vehicle
         --expensive;
     }
 
+    // Battery energy (kWh) one discharge hour at full power takes out of the battery.
+    const double batteryUsePerDischargeHour = charger.maxPowerKw() / charger.dischargeEfficiency();
+    auto plannedLater = [&plan](int hour, Action action) {
+        int count = 0;
+        for (const auto& [plannedHour, plannedAction] : plan) {
+            if (plannedHour > hour && plannedAction == action) ++count;
+        }
+        return count;
+    };
+
+    // Rule 3b: only buy energy we will use: the departure target plus what the
+    // later planned discharge hours can sell.
+    auto chargeTargetSoc = [&](int hour) {
+        const double laterSaleKWh = plannedLater(hour, Action::Discharge) * batteryUsePerDischargeHour;
+        return session.requiredSoc + laterSaleKWh / spec.capacityKWh;
+    };
+
+    // Rule 3c: when discharging, keep
+    //   - the departure reserve: what the later PLANNED charge hours cannot refill, and
+    //   - energy for any better-paid discharge hour that comes before the next charge hour.
+    auto dischargeFloorSoc = [&](int hour) {
+        const double refillKWh = plannedLater(hour, Action::Charge) * batteryGainPerHour;
+        const double departureReserveSoc = session.requiredSoc - refillKWh / spec.capacityKWh;
+
+        double saveForBetterHourKWh = 0.0;
+        for (auto it = plan.upper_bound(hour); it != plan.end(); ++it) {
+            if (it->second == Action::Charge) break;  // we can refill from here on
+            if (it->second == Action::Discharge && prices.priceAt(it->first) > prices.priceAt(hour)) {
+                saveForBetterHourKWh += batteryUsePerDischargeHour;
+            }
+        }
+        return std::max(spec.minSoc, departureReserveSoc) + saveForBetterHourKWh / spec.capacityKWh;
+    };
+
     // ---- Execute the plan hour by hour, with the safety rules ----
     for (int hour = session.arrivalHour; hour < session.departureHour; ++hour) {
         double gridKWh = 0.0;
         if (prices.has(hour)) {
-            // How much could still be charged in the usable hours AFTER this one?
-            const auto laterHours = static_cast<double>(
-                usableHours.end() - std::upper_bound(usableHours.begin(), usableHours.end(), hour));
-            const double laterGainKWh = laterHours * batteryGainPerHour;
+            Action action = plan.count(hour) ? plan[hour] : Action::Idle;
             const double stillNeededKWh = (session.requiredSoc - vehicle.soc()) * spec.capacityKWh;
 
-            Action action = plan.count(hour) ? plan[hour] : Action::Idle;
             // Rule 3a: running out of time -> charge now, whatever the plan says.
-            if (stillNeededKWh > laterGainKWh + kTolerance) {
+            // "Time left" = every later hour with a price, at full power.
+            const auto laterUsableHours = static_cast<double>(
+                usableHours.end() - std::upper_bound(usableHours.begin(), usableHours.end(), hour));
+            if (stillNeededKWh > laterUsableHours * batteryGainPerHour + kTolerance) {
                 action = Action::Charge;
             }
 
             if (action == Action::Charge) {
-                gridKWh = vehicle.maxChargeGridKWh(charger);
+                gridKWh = vehicle.maxChargeGridKWh(charger, chargeTargetSoc(hour));
             } else if (action == Action::Discharge) {
-                // Rule 3b: keep enough energy that later hours can still reach the target.
-                const double reserveSoc = session.requiredSoc - laterGainKWh / spec.capacityKWh;
-                gridKWh = -vehicle.maxDischargeGridKWh(charger, reserveSoc);
+                gridKWh = -vehicle.maxDischargeGridKWh(charger, dischargeFloorSoc(hour));
             }
         }
         result.steps.push_back(executeHour(hour, prices, charger, gridKWh, vehicle));

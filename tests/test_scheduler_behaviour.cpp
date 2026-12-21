@@ -128,3 +128,23 @@ TEST(Baseline, ChargesFromArrivalAndNeverDischarges) {
     EXPECT_EQ(count(result, v2g::Action::Discharge), 0);
     EXPECT_NEAR(result.finalSoc, s.session.requiredSoc, 1e-9);  // stops exactly at the target
 }
+
+TEST(RuleBased, DoesNotBuyEnergyItCannotUse) {
+    // After the morning discharge there is nothing left to sell, so charging
+    // stops exactly at the required SOC instead of filling up to maxSoc.
+    const auto s = find("WorkplaceDay");
+    const auto result = runRuleBased(s);
+    EXPECT_NEAR(result.finalSoc, s.session.requiredSoc, 1e-9);
+}
+
+TEST(RuleBased, SavesEnergyForABetterPaidHourLater) {
+    // Only 6 kWh above the minimum. Hour 0 pays 0.25, hour 1 pays 0.30, and
+    // the car cannot recharge until hour 2. The energy should go to hour 1.
+    testdata::Scenario s{"SaveForLater", testdata::session(0, 4, 0.3, 0.3),
+                         testdata::pricesFrom(0, {0.25, 0.30, 0.02, 0.03}),
+                         testdata::defaultSpec(), v2g::Charger::dc20kW()};
+    const auto result = runRuleBased(s);
+    EXPECT_EQ(result.steps[0].action, v2g::Action::Idle);
+    EXPECT_EQ(result.steps[1].action, v2g::Action::Discharge);
+    EXPECT_TRUE(result.requirementMet);
+}
