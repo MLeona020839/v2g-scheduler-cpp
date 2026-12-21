@@ -10,6 +10,8 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # command-line program and the tests can use the same code.
 add_library(v2g_core
     src/Units.cpp
+    src/PriceSeries.cpp
+    src/CsvLoader.cpp
 )
 target_include_directories(v2g_core PUBLIC include)
 target_compile_options(v2g_core PRIVATE -Wall -Wextra -Wpedantic)
