@@ -13,6 +13,8 @@ add_executable(v2g_tests
     test_units.cpp
     test_csv_loader.cpp
     test_vehicle_charger.cpp
+    test_compliance.cpp
+    test_scheduler_behaviour.cpp
 )
 target_link_libraries(v2g_tests PRIVATE v2g_core GTest::gtest_main)
 
